@@ -641,11 +641,11 @@ def search_aliexpress(product_name: str, max_results: int = 5) -> List[Dict[str,
         
     Returns:
         List of dictionaries with 'title', 'url', 'price', 'orders'
+        Returns empty list if no actual product links found (no search URLs).
     """
     suppliers = []
     
     try:
-        # AliExpress search URL
         query = requests.utils.quote(product_name)
         url = f"https://www.aliexpress.com/wholesale?SearchText={query}"
         
@@ -656,81 +656,148 @@ def search_aliexpress(product_name: str, max_results: int = 5) -> List[Dict[str,
             'Accept-Encoding': 'gzip, deflate',
             'Connection': 'keep-alive',
             'Upgrade-Insecure-Requests': '1',
+            'Referer': 'https://www.aliexpress.com/',
         }
         
-        response = requests.get(url, headers=headers, timeout=15)
+        response = requests.get(url, headers=headers, timeout=20)
         response.raise_for_status()
         
-        soup = BeautifulSoup(response.content, 'html.parser')
+        html_content = response.text
+        soup = BeautifulSoup(html_content, 'html.parser')
         
-        # AliExpress product selectors (these change frequently, using multiple approaches)
-        selectors = [
-            '.item-title',
-            'a.item-title',
-            '[data-widget-cid="shop15111"] a',
-            '.product-item a',
-        ]
+        # Strategy 1: Find product IDs and URLs in script tags
+        script_tags = soup.find_all('script')
+        product_ids = set()
         
-        links_found = []
-        for selector in selectors:
-            elements = soup.select(selector)
-            for elem in elements[:max_results * 2]:
-                link = elem.get('href') or (elem.find('a') and elem.find('a').get('href'))
-                if link:
-                    # Make absolute URL
-                    if link.startswith('//'):
-                        link = 'https:' + link
-                    elif link.startswith('/'):
-                        link = 'https://www.aliexpress.com' + link
-                    elif not link.startswith('http'):
+        for script in script_tags:
+            if script.string:
+                # Look for product IDs (typically 8-15 digit numbers)
+                ids = re.findall(r'(?:itemId|productId|goodsId)[":\s]+(\d{8,15})', script.string)
+                product_ids.update(ids)
+                
+                # Look for /item/ URLs directly in scripts
+                item_urls = re.findall(r'https?://[^"\s]+/item/[^"\s]+\.html', script.string)
+                for item_url in item_urls[:max_results * 2]:
+                    if item_url not in [s['url'] for s in suppliers]:
+                        suppliers.append({
+                            'title': product_name,
+                            'url': item_url,
+                            'price': 'N/A',
+                            'orders': 'N/A'
+                        })
+                        if len(suppliers) >= max_results:
+                            break
+        
+        # Strategy 2: Extract product IDs and construct URLs
+        if len(suppliers) < max_results and product_ids:
+            for product_id in list(product_ids)[:max_results]:
+                product_url = f"https://www.aliexpress.com/item/{product_id}.html"
+                if product_url not in [s['url'] for s in suppliers]:
+                    suppliers.append({
+                        'title': product_name,
+                        'url': product_url,
+                        'price': 'N/A',
+                        'orders': 'N/A'
+                    })
+                    if len(suppliers) >= max_results:
+                        break
+        
+        # Strategy 3: Find links in HTML with /item/ pattern
+        if len(suppliers) < max_results:
+            all_links = soup.find_all('a', href=True)
+            seen_urls = set([s['url'] for s in suppliers])
+            
+            for link_elem in all_links:
+                link = link_elem.get('href', '')
+                
+                if not link or link in seen_urls:
+                    continue
+                
+                # Make absolute URL
+                if link.startswith('//'):
+                    link = 'https:' + link
+                elif link.startswith('/'):
+                    link = 'https://www.aliexpress.com' + link
+                elif not link.startswith('http'):
+                    continue
+                
+                # Look for actual product/item pages - must have /item/ and .html
+                if '/item/' in link and link.endswith('.html'):
+                    # Skip search/category pages
+                    if any(skip in link.lower() for skip in ['category', 'search', 'wholesale', 'preview']):
                         continue
                     
-                    # Get title
-                    title_elem = elem if elem.name == 'a' else elem.find('a') or elem
-                    title = title_elem.get_text(strip=True) if title_elem else 'Product'
-                    
-                    if link not in [s['url'] for s in links_found] and title:
-                        links_found.append({
-                            'title': title[:100],  # Limit title length
+                    # Must have product ID in URL (numbers before .html)
+                    if re.search(r'/item/(\d+)\.html', link):
+                        seen_urls.add(link)
+                        
+                        # Get title
+                        title = link_elem.get_text(strip=True)
+                        if not title or len(title) < 3:
+                            # Try parent elements
+                            parent = link_elem.find_parent(['div', 'li', 'article'])
+                            if parent:
+                                title_elem = parent.find(['h1', 'h2', 'h3', 'div'], class_=lambda x: x and ('title' in str(x).lower() if x else False))
+                                if title_elem:
+                                    title = title_elem.get_text(strip=True)
+                        
+                        if not title or len(title) < 3:
+                            title = product_name
+                        
+                        suppliers.append({
+                            'title': title[:150],
                             'url': link,
                             'price': 'N/A',
                             'orders': 'N/A'
                         })
-                        if len(links_found) >= max_results:
+                        if len(suppliers) >= max_results:
                             break
+        
+        # Strategy 4: Try regex on raw HTML for product URLs
+        if len(suppliers) < max_results:
+            product_url_pattern = r'https?://[^"\s<>]+/item/\d+\.html'
+            urls_found = re.findall(product_url_pattern, html_content)
+            seen_urls = set([s['url'] for s in suppliers])
             
-            if len(links_found) >= max_results:
-                break
+            for url in urls_found[:max_results * 2]:
+                url = url.rstrip('"\'')  # Clean up
+                if url not in seen_urls and '/item/' in url and url.endswith('.html'):
+                    if not any(skip in url.lower() for skip in ['category', 'search', 'wholesale']):
+                        seen_urls.add(url)
+                        suppliers.append({
+                            'title': product_name,
+                            'url': url,
+                            'price': 'N/A',
+                            'orders': 'N/A'
+                        })
+                        if len(suppliers) >= max_results:
+                            break
         
-        suppliers = links_found[:max_results]
+        suppliers = suppliers[:max_results]
         
-        # Try to extract price and order info
-        price_elements = soup.select('.price, .price-current, [data-widget-cid="shop15114"]')
-        order_elements = soup.select('.order-num, .orders, [data-widget-cid="shop15115"]')
-        
-        # Match prices and orders to products (simplified - may not be perfect)
-        for i, supplier in enumerate(suppliers):
-            if i < len(price_elements):
-                price_text = price_elements[i].get_text(strip=True)
-                if price_text:
-                    supplier['price'] = price_text
-            if i < len(order_elements):
-                order_text = order_elements[i].get_text(strip=True)
-                if order_text:
-                    supplier['orders'] = order_text
+        # Try to extract price information from the page
+        if suppliers:
+            price_patterns = [
+                r'\$[\d,]+\.?\d*',
+                r'USD\s*[\d,]+\.?\d*',
+                r'¥[\d,]+\.?\d*',
+            ]
+            
+            for price_pattern in price_patterns:
+                prices = re.findall(price_pattern, html_content)
+                if prices:
+                    for i, supplier in enumerate(suppliers[:len(prices)]):
+                        if supplier['price'] == 'N/A':
+                            supplier['price'] = prices[i][:20]
+                    break
         
         time.sleep(REQUEST_DELAY)
         
     except Exception as e:
         print(f"   Warning: Error searching AliExpress for '{product_name}': {e}")
-        # Return search URL even if scraping fails
-        suppliers.append({
-            'title': f'AliExpress search for "{product_name}"',
-            'url': f"https://www.aliexpress.com/wholesale?SearchText={requests.utils.quote(product_name)}",
-            'price': 'N/A',
-            'orders': 'N/A'
-        })
+        return []  # Return empty list instead of search URL
     
+    # Only return actual product links, no search URLs
     return suppliers
 
 
@@ -956,18 +1023,18 @@ def discover_products(category: str) -> pd.DataFrame:
         google_link = get_google_shopping_link(product_name)
         amazon_link = get_amazon_link(product_name)
         
-        # Search AliExpress for all products (generate search link at minimum)
-        aliexpress_link = f"https://www.aliexpress.com/wholesale?SearchText={requests.utils.quote(product_name)}"
+        # Search AliExpress for actual product links
+        aliexpress_link = ""
         
-        # For top 20 products, try to get actual product links
-        if len(results) < 20:
+        # For top 30 products, try to get actual product links
+        if len(results) < 30:
             try:
                 suppliers = search_aliexpress(product_name, max_results=1)
                 if suppliers and 'url' in suppliers[0]:
                     aliexpress_link = suppliers[0]['url']
                     time.sleep(REQUEST_DELAY)  # Rate limiting
             except Exception as e:
-                # Fall back to search URL if scraping fails
+                # Leave empty if scraping fails (no search URLs)
                 pass
         
         results.append({
