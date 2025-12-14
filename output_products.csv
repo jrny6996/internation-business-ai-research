@@ -1,0 +1,51 @@
+product_name,demand_score,competition_score,final_score,source_signals_used
+Daughter Apartment,0.107,0.0,0.075,reddit
+Found Daughter,0.107,0.0,0.075,reddit
+Broken Electronics,0.107,0.0,0.075,"reddit, trends"
+Any Broken,0.107,0.0,0.075,reddit
+Anything Have,0.107,0.0,0.075,reddit
+Missing Anything,0.107,0.0,0.075,reddit
+Isn Missing,0.107,0.0,0.075,reddit
+Apartment She,0.107,0.0,0.075,reddit
+Kit Start Learning Electronics,0.05,0.0,0.035,"reddit, trends, google_shopping, amazon"
+Kit Start,0.05,0.0,0.035,"reddit, google_shopping, amazon"
+Kit Start Learning,0.05,0.0,0.035,"reddit, google_shopping, amazon"
+Buy This Kit,0.05,0.0,0.035,"reddit, google_shopping, amazon"
+Buy This Kit Start,0.05,0.0,0.035,"reddit, google_shopping, amazon"
+Start Learning Electronics,0.05,0.0,0.035,"reddit, trends, google_shopping, amazon"
+Learning Electronics,0.05,0.0,0.035,"reddit, trends, google_shopping, amazon"
+Start Learning,0.05,0.0,0.035,"reddit, google_shopping, amazon"
+Electronics Department,0.035,0.0,0.025,"reddit, trends"
+Average Electronics,0.035,0.0,0.025,"reddit, trends"
+Average Electronics Department Experience,0.035,0.0,0.025,"reddit, trends"
+Electronics Department Experience,0.035,0.0,0.025,"reddit, trends"
+Average Electronics Department,0.035,0.0,0.025,"reddit, trends"
+Department Experience,0.035,0.0,0.025,reddit
+Electronics Project,0.012,0.0,0.008,"reddit, trends, google_shopping, amazon"
+Anyone Suggest,0.007,0.0,0.005,"reddit, google_shopping, amazon"
+Anyone Suggest Any Electronics,0.007,0.0,0.005,"reddit, trends, google_shopping, amazon"
+Suggest Any,0.007,0.0,0.005,"reddit, google_shopping, amazon"
+Suggest Any Electronics,0.007,0.0,0.005,"reddit, trends, google_shopping, amazon"
+Any Electronics Project,0.007,0.0,0.005,"reddit, trends, google_shopping, amazon"
+Anyone Suggest Any,0.007,0.0,0.005,"reddit, google_shopping, amazon"
+Any Electronics,0.007,0.0,0.005,"reddit, trends, google_shopping, amazon"
+Suggest Any Electronics Project,0.007,0.0,0.005,"reddit, trends, google_shopping, amazon"
+Even Start,0.004,0.0,0.003,"reddit, google_shopping, amazon"
+Start How,0.004,0.0,0.003,"reddit, google_shopping, amazon"
+Learn Electronics,0.004,0.0,0.003,"reddit, trends, google_shopping, amazon"
+Main Hobby,0.004,0.0,0.003,reddit
+Your Main,0.004,0.0,0.003,reddit
+Electronics Your,0.004,0.0,0.003,"reddit, trends"
+Electronic Haul,0.004,0.0,0.003,reddit
+Start How Learn,0.004,0.0,0.003,reddit
+Even Start How,0.004,0.0,0.003,reddit
+Start How Learn Electronics,0.004,0.0,0.003,"reddit, trends"
+Even Start How Learn,0.004,0.0,0.003,reddit
+Great Electronics Project Ideas,0.005,0.0,0.003,"reddit, trends"
+Electronics Project Ideas,0.005,0.0,0.003,"reddit, trends"
+Great Electronics Project,0.005,0.0,0.003,"reddit, trends"
+Project Ideas,0.005,0.0,0.003,reddit
+Great Electronics,0.005,0.0,0.003,"reddit, trends"
+Electronics Your Main Hobby,0.004,0.0,0.003,"reddit, trends"
+Your Main Hobby,0.004,0.0,0.003,reddit
+Electronics Your Main,0.004,0.0,0.003,"reddit, trends"
